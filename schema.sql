@@ -17,7 +17,6 @@ DROP TABLE users IF EXISTS;
 
 
 -- ユーザー (作成者)
--- 要件: 名前(user_name)は被っていいが、ログインIDはユニークにする
 CREATE TABLE users (
     user_id INTEGER IDENTITY PRIMARY KEY,
     login_id VARCHAR(50) NOT NULL,
@@ -27,7 +26,6 @@ CREATE TABLE users (
 );
 
 -- アーティスト
--- 要件: 同名のアーティスト登録はエラーにする (表記ゆれ防止)
 CREATE TABLE artists (
     artist_id INTEGER IDENTITY PRIMARY KEY,
     artist_name VARCHAR(100) NOT NULL,
@@ -35,26 +33,19 @@ CREATE TABLE artists (
 );
 
 -- ジャンル
--- 要件: 同名のジャンル登録はエラーにする
 CREATE TABLE genres (
     genre_id INTEGER IDENTITY PRIMARY KEY,
     genre_name VARCHAR(50) NOT NULL,
     CONSTRAINT uq_genre_name UNIQUE (genre_name)
 );
 
--- ====================================================
--- 3. トランザクションデータ作成
--- ====================================================
-
 -- 楽曲
--- 要件: 「同じアーティスト」の「同じ曲名」は登録させない
 CREATE TABLE songs (
     song_id INTEGER IDENTITY PRIMARY KEY,
     title VARCHAR(100) NOT NULL,
     main_artist_id INTEGER NOT NULL,
     release_year INTEGER,
     FOREIGN KEY (main_artist_id) REFERENCES artists(artist_id),
-    -- 複合ユニーク制約 (タイトル × アーティストID)
     CONSTRAINT uq_song_identity UNIQUE (title, main_artist_id)
 );
 
@@ -91,34 +82,3 @@ CREATE TABLE song_artists (
     FOREIGN KEY (artist_id) REFERENCES artists(artist_id),
     PRIMARY KEY (song_id, artist_id)
 );
-
--- ====================================================
--- 5. テストデータの投入 (動作確認用)
--- ====================================================
-
--- アーティスト
-INSERT INTO artists (artist_name) VALUES ('King Gnu');
-INSERT INTO artists (artist_name) VALUES ('millennium parade');
-INSERT INTO artists (artist_name) VALUES ('椎名林檎');
-
--- ユーザー
-INSERT INTO users (login_id, user_name) VALUES ('t_sato', '佐藤');
-INSERT INTO users (login_id, user_name) VALUES ('k_suzuki', '鈴木');
-
--- 楽曲 (IDは自動採番されるが、ここでは推測して登録)
--- King Gnu (ID:0) の曲
-INSERT INTO songs (title, main_artist_id) VALUES ('白日', 0);
-INSERT INTO songs (title, main_artist_id) VALUES ('一途', 0);
-INSERT INTO songs (title, main_artist_id) VALUES ('硝子窓', 0);
-
--- millennium parade (ID:1) の曲
-INSERT INTO songs (title, main_artist_id) VALUES ('Fly with me', 1);
-
--- Feat情報の登録 (例: 椎名林檎とmillennium paradeのコラボ楽曲があるとする)
-INSERT INTO songs (title, main_artist_id) VALUES ('Ｗ●ＲＫ', 1); -- main: millennium parade
-INSERT INTO song_artists (song_id, artist_id, role) VALUES (4, 2, 'Feat'); -- Feat: 椎名林檎(ID:2)
-
--- プレイリスト作成
-INSERT INTO playlists (playlist_name, user_id) VALUES ('激アツMix', 0); -- 佐藤さんのリスト
-INSERT INTO playlist_songs (playlist_id, song_id, track_order) VALUES (0, 0, 1); -- 白日
-INSERT INTO playlist_songs (playlist_id, song_id, track_order) VALUES (0, 4, 2); -- Ｗ●ＲＫ
